@@ -8,7 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cc.mo-care.com/lead-rules.js?v=15"></script>
 <script src="https://cc.mo-care.com/speed-rules.js?v=1"></script><script src="https://cc.mo-care.com/heard-about.js?v=1"></script><!-- How did they hear about us? (2026-11-09, content scorecard): the same list the CC Hub Add lead form uses --><!-- Speed to lead (2026-10-22, her design): the same numbers the CC Hub's My speed tab uses -->
-<script src="owner-money.js?v=3"></script><script src="owner-profit.js?v=2"></script><script src="https://cc.mo-care.com/partner-rules.js?v=1"></script><script src="https://cc.mo-care.com/writeup-rules.js?v=4"></script><!-- Who approves a write-up (HR decisions and the step 6 required items, 2026-10-18): the same rules file the CC Hub runs --><script src="https://cc.mo-care.com/ghe-forms-rules.js?v=1"></script><!-- GHE scorecard (GHE fix slice 4, 2026-10-08): the same rules file the CC Hub's Nurse Scheduling runs --><!-- Referral Partner Desk (2026-10-08): owners, tiers and timing, the same file the CC Hub desk runs --><!-- Leads intake desk Stage 5 (2026-10-07): the same rules file the CC Hub runs; the owners' numbers come from it -->
+<script src="owner-money.js?v=3"></script><script src="owner-profit.js?v=2"></script><script src="https://cc.mo-care.com/partner-rules.js?v=1"></script><script src="https://cc.mo-care.com/writeup-rules.js?v=6"></script><!-- Who approves a write-up (HR decisions and the step 6 required items, 2026-10-18): the same rules file the CC Hub runs --><script src="https://cc.mo-care.com/ghe-forms-rules.js?v=1"></script><!-- GHE scorecard (GHE fix slice 4, 2026-10-08): the same rules file the CC Hub's Nurse Scheduling runs --><!-- Referral Partner Desk (2026-10-08): owners, tiers and timing, the same file the CC Hub desk runs --><!-- Leads intake desk Stage 5 (2026-10-07): the same rules file the CC Hub runs; the owners' numbers come from it -->
 <style>
   :root{ --navy:#0D365F; --navy2:#0D365F; --teal:#54BDB8; --gold:#F0A63A; --red:#DC2626; --red-bg:#FEE2E2;
     --amber:#B45309; --amber-bg:#FEF3C7; --green:#16A34A; --green-bg:#DCFCE7;
@@ -209,7 +209,7 @@
 <!-- ============ DISCIPLINE CENTER ============ -->
 <section class="panel" id="panel-discipline">
   <h2>Discipline Center</h2>
-  <div class="muted" style="margin-bottom:1rem">Write-ups are drafted on the CC Hub Write-Ups tab, which only Samantha and Zach see. <b>Zach, the HR lead, approves every write-up from a verbal warning up, including a termination.</b> When a case involves protected leave, an accommodation, an injury or workers' comp, a discrimination or harassment complaint, a retaliation concern, or another serious legal risk, Samantha is consulted first. Care Coordinators coach; coaching is not a write-up.</div>
+  <div class="muted" style="margin-bottom:1rem">Write-ups are drafted on the CC Hub Write-Ups tab, which Care Coordinators, Samantha and Zach see. Care Coordinators decide coaching and verbal warnings. <b>Samantha or Zach approves a written warning or higher, including a termination, but never one they started themselves; the other owner does.</b> When a case involves protected leave, an accommodation, an injury or workers' comp, a discrimination or harassment complaint, a retaliation concern, or another serious legal risk, it goes to Samantha.</div>
   <div id="disc-pending"></div>
   <div class="card">
     <b style="font-size:.95rem;color:var(--navy)">Ladder board — where every caregiver stands</b>
@@ -225,7 +225,7 @@
 <!-- ============ OFFBOARDING ============ -->
 <section class="panel" id="panel-offboarding">
   <h2>Offboarding</h2>
-  <div class="muted" id="off-intro" style="margin-bottom:1rem">Every separation, resignation or termination, runs the same checklist, so nothing is missed and every exit looks the same if it's ever questioned. Zach decides a termination before the employee is told; Samantha is consulted first when a protected situation is involved.</div>
+  <div class="muted" id="off-intro" style="margin-bottom:1rem">Every separation, resignation or termination, runs the same checklist, so nothing is missed and every exit looks the same if it's ever questioned. Samantha or Zach decides a termination before the employee is told; a protected situation goes to Samantha. The signed record is the Separation form in AxisCare.</div>
   <div class="card noprint">
     <b style="font-size:.95rem;color:var(--navy)">Start an offboarding</b>
     <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.5rem">
@@ -279,7 +279,7 @@
    HR & Compliance hub — lives at hub.mo-care.com/hr.html.
    Same shared Supabase project and logins as the other hubs; reads the
    discipline data the Staffing Hub writes, owns 'offboardings' and
-   'file_audits'. Termination decisions are Zach's (HR decisions, 2026-10-18), with Samantha consulted in protected cases.
+   'file_audits'. Termination decisions are Samantha's or Zach's (her word 2026-12-01: "Either of us"); protected cases go to Samantha.
    ========================================================================= */
 const SUPA_URL='https://zngsgedlsxinbygwmxwn.supabase.co';
 const SUPA_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpuZ3NnZWRsc3hpbmJ5Z3dteHduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1NDIzNDQsImV4cCI6MjA5ODExODM0NH0.L_31_UKdccyRH9n7p1GaBlZTqcJipB008H-GIvxwLxM';
@@ -952,8 +952,8 @@ function renderDiscipline(){
 // discipline. Add a founder here and nowhere else.
 const OWNERS=['samantha@mo-care.com','zach@mo-care.com'];
 const DISC_APPROVERS=OWNERS;
-/* HR decisions (2026-10-18): the CC Hub's writeup-rules.js decides. Everyone on this page is an owner; Zach approves
-   every write-up, and a case marked as involving a protected situation waits for Samantha's consult. If the rules file
+/* HR decisions: the CC Hub's writeup-rules.js decides (2026-12-01: Samantha or Zach approves a written warning or
+   higher, never one they started; a case marked as involving a protected situation is Samantha's). If the rules file
    did not load, nothing is approvable here rather than everything. */
 function discCanApproveOwner(a){
   if(typeof WriteupRules==='undefined') return { ok:false, why:'the rules file (cc.mo-care.com/writeup-rules.js) did not load; reload the page' };
@@ -1019,9 +1019,9 @@ const OFF_STEPS_BASE=[
   'Training records and certificates archived (kept for state audit retention)',
   'Exit note added to the personnel file (voluntary: forwarding contact; involuntary: final documentation)',
 ];
-const OFF_TERM_STEP='Zach\'s termination decision recorded BEFORE the employee is told (Samantha consulted first if leave, an accommodation, an injury or workers\' comp, a discrimination or harassment complaint, or a retaliation concern is involved)';
+const OFF_TERM_STEP='Owner\'s termination decision (Samantha or Zach) recorded BEFORE the employee is told, on the AxisCare Separation form (Samantha decides if leave, an accommodation, an injury or workers\' comp, a discrimination or harassment complaint, or a retaliation concern is involved)';
 /* Who runs which offboarding (Samantha, 2026-10-18): the Springfield lead runs Resignation and End of assignment;
-   the owners run Termination. HR decisions (same day, later): Zach decides a termination, with Samantha consulted in
+   the owners run Termination. HR decisions (2026-12-01): Samantha or Zach decides a termination, Samantha in
    protected cases, before the employee is told. So the checklists live in two
    app_data slots: 'offboardings' (Termination, owners only in the database since 576) and 'offboardings_team'
    (Resignation and End of assignment, owners and the Springfield lead; the database refuses a Termination there, 916).
