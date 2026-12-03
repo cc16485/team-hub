@@ -65,7 +65,7 @@ with sync_playwright() as pw:
         r['hscroll']=pg.evaluate("document.documentElement.scrollWidth>window.innerWidth+1")
     b.close()
 c=r['calls']; f=r['fresh']
-ok=[('Money tab sits right after Cockpit', r['tabs'][:2]==['cockpit','cash']),
+ok=[('Money tab sits right after Cockpit and This week (2026-12-03)', r['tabs'][:3]==['cockpit','week','cash']),
     ('no snapshot yet: says so, shows no numbers', 'No numbers yet' in r['empty'] and '$' not in r['empty']),
     ('a 3-day-old snapshot is called old', 'These numbers are old' in r['stale']),
     ('fresh snapshot: saved time shown, not called old', 'saved less than an hour ago' in f and 'old' not in f.split('\n')[0]),
