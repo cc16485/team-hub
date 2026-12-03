@@ -46,6 +46,30 @@
     const late = open.filter(l => { const f = String(l.follow_up_due || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(f) && f < today(); }).length;
     return { n: fresh.length, fast, pct: fresh.length ? Math.round(fast / fresh.length * 100) : null, late, open: open.length };
   }
+  /* WINS TO PRAISE (her word 2026-12-03: "meetings should also feed me 'wins' and things to praise the team for"; she is moving
+     4 hours away and wants to stay close). Found in the records, last week: families who started care, shifts covered and
+     who said yes, new families called within 5 minutes, kind words families said, and each coordinator's best graded call
+     (owners read every call). For her to thank people; nothing is sent and nothing is ranked. */
+  async function winsFor(from, to){
+    const inW = d => { const x = String(d || '').slice(0, 10); return !!x && x >= from && x <= to; };
+    const L = (typeof LEADS !== 'undefined' && Array.isArray(LEADS)) ? LEADS.filter(l => l && !l.spam && !l.archived) : [];
+    const name = l => l.client_name || [l.client_first_name, l.client_last_name].filter(Boolean).join(' ') || [l.first_name, l.last_name].filter(Boolean).join(' ') || 'A family';
+    const out = [];
+    L.filter(l => inW(l.converted_at)).forEach(l => out.push(['Started', 'Started care: ' + name(l) + (l.assigned_coordinator ? ' · thank ' + String(l.assigned_coordinator).split(' ')[0] : '')]));
+    const fast = {}; L.filter(l => inW(l.created_at) && l.first_human_attempt_at && (Date.parse(l.first_human_attempt_at) - Date.parse(l.created_at)) / 6e4 <= 5)
+      .forEach(l => { const o = String(l.assigned_coordinator || 'The team').split(' ')[0]; fast[o] = (fast[o] || 0) + 1; });
+    Object.entries(fast).forEach(([o, k]) => out.push(['Fast', o + ' called ' + k + ' new famil' + (k > 1 ? 'ies' : 'y') + ' within 5 minutes']));
+    try{ const { data } = await sb.from('app_data').select('data').eq('key', 'coverage_cases').maybeSingle();
+      const cov = ((data && Array.isArray(data.data)) ? data.data : []).filter(c => c && c.status === 'resolved' && c.covered_by && inW(c.resolved_at));
+      if(cov.length){ const cg = {}; cov.forEach(c => { const n = String(c.covered_by).split(' ')[0]; cg[n] = (cg[n] || 0) + 1; });
+        out.push(['Covered', cov.length + ' open shift' + (cov.length > 1 ? 's' : '') + ' covered · caregivers who said yes: ' + Object.entries(cg).map(([n, k]) => n + (k > 1 ? ' (' + k + ')' : '')).join(', ')]); } }catch(e){}
+    try{ const { data } = await sb.from('kind_words').select('quote,who,about,created_at').gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').limit(10);
+      (data || []).slice(0, 4).forEach(k => out.push(['Kind words', '"' + String(k.quote || '').slice(0, 140) + '"' + (k.who ? ' (' + k.who + ')' : '') + (k.about ? ' about ' + k.about : '')])); }catch(e){}
+    try{ const { data } = await sb.from('call_grades').select('staff_name,staff,strength,yes,msg_at,status').eq('status', 'graded').gte('msg_at', from + 'T00:00:00').lte('msg_at', to + 'T23:59:59').limit(200);
+      const best = {}; (data || []).forEach(g => { const k = g.staff_name || g.staff; if(!k || !g.strength) return; if(!best[k] || (g.yes || 0) > (best[k].yes || 0)) best[k] = g; });
+      Object.entries(best).forEach(([k, g]) => out.push(['Great call', String(k).split(' ')[0] + ': ' + g.strength])); }catch(e){}
+    return out;
+  }
   const tile = (label, value, sub) => '<div class="ow-t"><div class="ow-l">' + esc(label) + '</div><div class="ow-n">' + (value == null ? UNK : esc(value)) + '</div>' + (sub ? '<div class="ow-s">' + esc(sub) + '</div>' : '') + '</div>';
   const need = (tag, cls, text) => '<div class="ow-r"><span class="ow-p ow-' + cls + '">' + esc(tag) + '</span><span>' + esc(text) + '</span></div>';
 
@@ -77,6 +101,9 @@
       if(sp.pct != null && sp.pct < 100) items.push(need('Leads', 'warn', 'First try within 5 minutes: ' + sp.pct + '% (' + sp.fast + ' of ' + sp.n + ', goal 100%) · ' + sp.late + ' follow-ups late'));
       if(n && n.open) items.push(need('Staffing', 'warn', n.open + ' open visits in the next 14 days'));
       if(c && c.over_40.length) items.push(need('Overtime', 'warn', c.over_40.map(x => x.name.split(' ')[0] + ' ' + Math.round(x.hours) + ' h').join(', ') + ' this week'));
+      const ws = await winsFor(last[0], last[1]);
+      h += '<div style="margin-top:1rem;font-weight:700;color:var(--navy)">Wins to praise</div>' + (ws.map(([t, x]) => '<div class="ow-r"><span class="ow-p ow-good">' + esc(t) + '</span><span>' + esc(x) + '</span></div>').join('')
+        || '<div class="muted">No wins found in the records for last week. Ask the team what went well.</div>');
       h += '<div style="margin-top:1rem;font-weight:700;color:var(--navy)">Needs you this week</div>' + (items.join('') || '<div class="muted">Nothing needs you.</div>');
       h += '<div class="muted" style="margin-top:.8rem;font-size:.82rem">' + (f ? f.notes.map(esc).join(' ') + ' ' : '')
         + 'Profit after office costs waits on the QuickBooks rebuild; until then this is billed against caregiver payroll only.</div>';
@@ -87,9 +114,9 @@
     st.textContent = '.ow-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.6rem;margin-bottom:.6rem}.ow-t{background:#F6F9FD;border-radius:8px;padding:.6rem .75rem}'
       + '.ow-l{font-size:.8rem;color:#6B7280}.ow-n{font-size:1.45rem;font-weight:700;color:var(--navy,#0E3860)}.ow-s{font-size:.8rem;color:#6B7280}'
       + '.ow-r{display:flex;gap:.6rem;align-items:center;border:1px solid #E2E8F0;border-radius:8px;padding:.45rem .6rem;margin-top:.4rem;font-size:.9rem}'
-      + '.ow-p{font-size:.75rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;white-space:nowrap}.ow-bad{background:#FEE2E2;color:#991B1B}.ow-warn{background:#FEF3C7;color:#92400E}';
+      + '.ow-p{font-size:.75rem;font-weight:700;padding:.1rem .5rem;border-radius:999px;white-space:nowrap}.ow-bad{background:#FEE2E2;color:#991B1B}.ow-good{background:#DCFCE7;color:#166534}.ow-warn{background:#FEF3C7;color:#92400E}';
     document.head.appendChild(st); }catch(e){}
   document.addEventListener('owner-money:loaded', ev => { SNAP = ev.detail || null; render(); });
   document.addEventListener('owner-money:failed', () => { SNAP = null; render(); });
-  window.OwnerWeek = { render, figures, leadSpeed };
+  window.OwnerWeek = { render, figures, leadSpeed, winsFor };
 })();
